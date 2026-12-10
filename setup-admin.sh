@@ -16,7 +16,7 @@ ADMIN_PORT=8090
 OUT_DIR=$WEB
 SITE_URL=https://$DOMAIN
 LEAD_URL=https://$DOMAIN/lead
-PHONE=+7 775 181 05 95
+PHONE="+7 775 181 05 95"
 WHATSAPP=https://wa.me/77751810595
 ENV
   umask 022
@@ -45,8 +45,7 @@ set -e
 cd $APP
 git add -A; git -c user.email=a@a -c user.name=server commit -qm "autosave admin" || true
 git pull -q --no-rebase -X ours || git merge --abort || true
-set -a; . $ENVF; set +a
-python3 build.py
+OUT_DIR=$WEB SITE_URL=https://$DOMAIN LEAD_URL=https://$DOMAIN/lead PHONE="+7 775 181 05 95" WHATSAPP=https://wa.me/77751810595 python3 build.py
 B
 chmod +x /usr/local/bin/aquaprice-build
 
