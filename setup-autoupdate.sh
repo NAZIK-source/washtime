@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Автообновление: раз в 10 минут сервер проверяет GitHub и сам обновляет сайт и бота.
 set -e
+sed -i 's/git pull -q --no-rebase/git pull -q --no-edit --no-rebase/' /usr/local/bin/aquaprice-build
 cat > /usr/local/bin/aquaprice-update <<'U'
 #!/usr/bin/env bash
 cd /opt/aquaprice || exit 1

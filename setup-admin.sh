@@ -44,7 +44,7 @@ cat > /usr/local/bin/aquaprice-build <<B
 set -e
 cd $APP
 git add -A; git -c user.email=a@a -c user.name=server commit -qm "autosave admin" || true
-git pull -q --no-rebase -X ours || git merge --abort || true
+git pull -q --no-edit --no-rebase -X ours || git merge --abort || true
 OUT_DIR=$WEB SITE_URL=https://$DOMAIN LEAD_URL=https://$DOMAIN/lead PHONE="+7 775 181 05 95" WHATSAPP=https://wa.me/77751810595 python3 build.py
 B
 chmod +x /usr/local/bin/aquaprice-build
