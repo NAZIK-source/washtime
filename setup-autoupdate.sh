@@ -6,7 +6,7 @@ cat > /usr/local/bin/aquaprice-update <<'U'
 #!/usr/bin/env bash
 cd /opt/aquaprice || exit 1
 git fetch -q origin main || exit 0
-[ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] && exit 0
+git merge-base --is-ancestor origin/main HEAD && exit 0
 BOT_OLD=$(git rev-parse HEAD:bot 2>/dev/null)
 /usr/local/bin/aquaprice-build
 [ "$BOT_OLD" != "$(git rev-parse HEAD:bot 2>/dev/null)" ] && systemctl restart aquaprice-bot 2>/dev/null
