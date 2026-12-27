@@ -211,7 +211,7 @@ def header(groups):
     fx = '<span class="fx-rates" data-mode="corner"></span><script src="https://rates.aquaprice.kz/widget.js"></script>'
     return f"""<div class="bg"><img src="/images/bg-bathroom.jpg" alt=""></div><header class="top"><div class="wrap bar">
 <button class="menubtn" id="menubtn" type="button" aria-expanded="false" aria-controls="navdr">☰ <span>Меню</span></button><a class="logo" href="/" aria-label="{e(SHOP)}"><svg class="lg" width="214" height="40" viewBox="0 0 250 48" role="img" aria-label="AquaPrice"><g transform="translate(0,4) scale(.9)"><path d="M20 3C20 3 7 17 7 26a13 13 0 0 0 26 0C33 17 20 3 20 3Z" fill="none" stroke="#c9a24b" stroke-width="2.6"/><path d="M13 27a7 7 0 0 0 7 7" stroke="#c9a24b" stroke-width="2.2" fill="none" stroke-linecap="round"/></g><text x="42" y="31" font-family="Montserrat,Manrope,Inter,sans-serif" font-size="21" font-weight="500" fill="currentColor" letter-spacing="4.5">AQUA<tspan fill="#c9a24b" font-weight="800">PRICE</tspan></text></svg><small>{e(CITY)}</small></a>
-<div class="search"><input id="q" type="search" placeholder="Поиск: унитаз, смеситель, доска…" autocomplete="off"><div id="sres"></div></div>
+<div class="search"><input id="q" type="search" placeholder="Название или артикул…" autocomplete="off"><div id="sres"></div></div>
 <a class="pill s" href="/sale/">Акции</a><a class="pill o" href="/optom/">Оптовикам</a><div class="contact"><a class="tel" href="tel:{re.sub(r'[^+0-9]', '', PHONE)}">{e(PHONE)}</a><a class="mail" href="mailto:{e(EMAIL)}">{e(EMAIL)}</a></div>
 <a class="hl" href="/favorites/" title="Избранное">♡<b id="fc">0</b></a><a class="hl" href="/compare/" title="Сравнение">⇄<b id="pc">0</b></a><button class="lang" id="lang" type="button" title="Тіл / Язык">ҚАЗ</button>
 <a class="cartlink" href="/cart/">Корзина <b id="cc">0</b></a></div>
@@ -383,12 +383,17 @@ def product_page(p, groups, rel, cross=()):
     return (head(f'{p["name"]} — купить в {CITY} | {SHOP}', desc, p["url"], f'<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script><script type="application/ld+json">{json.dumps(ld_bc, ensure_ascii=False)}</script>')
             + header(groups) + crumbs([(p["group"], f"/catalog/{gs}/"), (p["category"], f"/catalog/{cs}/"), (p["name"], None)])
             + f"""<div class="pdp" data-pid="{e(p["id"])}"><div class="pimg">{img}{badges(p)}</div><div><h1>{e(p["name"])}</h1>
-<p class="sku">Артикул: {e(p["id"])}</p><div class="price">{f'<b>{money(p["price"])}</b>{old}' if p["price"] else '<b class="ask">Цена по запросу</b>'}</div>
+{sizes_block(p)}<p class="sku">Артикул: {e(p["id"])}</p><div class="price">{f'<b>{money(p["price"])}</b>{old}' if p["price"] else '<b class="ask">Цена по запросу</b>'}</div>
 <p>{"" if p["stock"] is None else '<i class="ok">В наличии</i>' if p["stock"] else '<i class="no">Под заказ — уточняйте срок</i>'}</p>
 {f'<div class="buy"><input id="qty" type="number" min="1" value="1"><button class="add big" data-add="{p["id"]}" data-qty="#qty">В корзину</button></div>' if p["price"] else f'<div class="buy"><a class="add big" href="{ask_url(p)}">Запросить цену в WhatsApp</a></div>'}
 <div class="pacts"><button class="ghost" data-fav="{p["id"]}" type="button">♡ В избранное</button><button class="ghost" data-cmp="{p["id"]}" type="button">⇄ Сравнить</button>{f'<button class="btn alt oc1" id="oc" data-oc type="button" data-name="{e(p["name"])}" data-price="{p["price"]}">Купить в 1 клик</button>' if p["price"] else ""}</div>
-<a class="wa" href="{e(WHATSAPP)}?text={e(p['name'])}">Спросить в WhatsApp</a>
-{sizes_block(p)}<h2>Описание</h2><p id="pdesc">{e(p["description"])}</p><h2>Характеристики</h2><table class="specs">{specs}</table></div></div>
+<section class="pickup" data-price="{p['price']}">
+<b>Как получить заказ?</b>
+<div><label><input type="radio" name="receive" checked value="delivery"> Доставка</label>
+<label><input type="radio" name="receive" value="pickup"> Самовывоз</label></div>
+<p aria-live="polite"></p>
+<a class="wa" href="{e(WHATSAPP)}?text={quote(p['name']+' '+p['id'])}">Спросить в WhatsApp</a></section>
+<h2>Описание</h2><p id="pdesc">{e(p["description"])}</p><h2>Характеристики</h2><table class="specs">{specs}</table></div></div>
 {f'<h2>С этим покупают</h2><div class="grid">{"".join(card(x) for x in cross)}</div>' if cross else ""}
 <h2>Похожие товары</h2><div class="grid">{"".join(card(x) for x in rel)}</div><div id="rv"></div>""" + footer())
 

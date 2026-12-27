@@ -135,3 +135,12 @@ footer{background:var(--panel);margin-top:24px}
 @media(min-width:1100px){.bar{flex-wrap:nowrap}.search{min-width:110px}.menubtn,.cartlink,.lang{flex-shrink:0}.contact{flex-shrink:0}}
 @media(min-width:701px){.bar{gap:10px}.logo .lg{width:170px;height:auto}.search{min-width:170px}.contact .mail{display:none}.pill{padding:5px 10px;font-size:.88rem}.menubtn{padding:9px 12px}}
 @media(min-width:1280px){.contact .mail{display:block}}
+
+.pickup{margin:18px 0;padding:16px;background:#edf7f1;color:#124837;border-radius:14px}
+.pickup label{display:inline-block;margin:10px 12px 0 0;cursor:pointer}
+.pickup input{accent-color:#126444}
+.pdp .pickup p{white-space:pre-line;background:white;color:#154735;padding:12px;border-radius:10px;font-size:14px}
+.pickup .wa{display:inline-block;background:#126444;color:white;border-radius:10px;padding:10px 14px}
+.kit{min-width:0}
+.kit-choice{width:100%;min-width:0;box-sizing:border-box;border:1px solid var(--line);color:inherit;background:var(--panel);padding:10px;border-radius:9px;margin:4px 0 12px;cursor:pointer}
+.kit-choice option{background:white;color:#152c39}

@@ -22,19 +22,32 @@ document.addEventListener("click",function(ev){
 /* данные каталога (лениво) */
 var DB=null;function db(){return DB||(DB=fetch(R+"products.json").then(function(r){return r.json()}))}
 /* поиск */
-function find(q,lim){q=q.toLowerCase().split(/\s+/).filter(Boolean);
- return db().then(function(a){var r=a.filter(function(p){if(!p.r)return false;var s=(p.n+" "+p.b+" "+p.c).toLowerCase();return q.every(function(w){return s.indexOf(w)>-1})});return lim?r.slice(0,lim):r})}
+function skuKey(s){return s.toLowerCase().replace(/[\s_–—-]+/g,"")}
+function find(q,lim){
+ var key=skuKey(q),words=q.toLowerCase().split(/\s+/).filter(Boolean);
+ return db().then(function(all){
+  var exact=[],partial=[],names=[];
+  all.forEach(function(p){
+   var id=skuKey(p.i);
+   if(key && id===key)exact.push(p);
+   else if(key.length>=2 && id.includes(key))partial.push(p);
+   else if(p.r && words.every(function(w){return (p.n+" "+p.b+" "+p.c).toLowerCase().includes(w)}))names.push(p);
+  });
+  var results=exact.concat(partial,names);
+  return lim?results.slice(0,lim):results;
+ });
+}
 var qi=$("#q"),sr=$("#sres"),tm;
 if(qi){qi.addEventListener("input",function(){clearTimeout(tm);var v=qi.value.trim();
  if(v.length<2){sr.style.display="none";return}
  tm=setTimeout(function(){find(v,8).then(function(r){
-  sr.innerHTML=r.length?r.map(function(p){return'<a href="'+U(p.u)+'"><span>'+esc(p.n)+'</span><b>'+money(p.p)+'</b></a>'}).join("")+'<a href="'+R+'search/'+IDX+'?q='+encodeURIComponent(v)+'">Все результаты →</a>':'<a>Ничего не найдено</a>';
+  sr.innerHTML=r.length?r.map(function(p){return'<a href="'+U(p.u)+'"><span>'+esc(p.n)+" · "+esc(p.i)+'</span><b>'+(p.p?money(p.p):"Цена по запросу")+'</b></a>'}).join("")+'<a href="'+R+'search/'+IDX+'?q='+encodeURIComponent(v)+'">Все результаты →</a>':'<a>Ничего не найдено</a>';
   sr.style.display="block"})},200)});
  qi.addEventListener("keydown",function(e){if(e.key==="Enter"&&qi.value.trim())location.href=R+"search/"+IDX+"?q="+encodeURIComponent(qi.value.trim())});
  document.addEventListener("click",function(e){if(!e.target.closest(".search"))sr.style.display="none"})}
-function tile(p){return'<article class="card"><a class="im" href="'+U(p.u)+'">'+(p.im?'<img loading="lazy" src="'+esc(IMG(p.im))+'" alt="">':'<span class="ph">'+p.g+'</span>')+'</a><a class="nm" href="'+U(p.u)+'">'+esc(p.n)+'</a><div class="br">'+esc(p.b)+'</div><div class="pr"><b'+(p.p?'':' class="ask"')+'>'+(p.p?money(p.p):"Цена по запросу")+'</b></div>'+(p.p?'<button class="add" data-add="'+p.i+'">В корзину</button>':'<a class="add" href="'+U(p.u)+'">Подробнее</a>')+'</article>'}
+function tile(p){return'<article class="card"><a class="im" href="'+U(p.u)+'">'+(p.im?'<img loading="lazy" src="'+esc(IMG(p.im))+'" alt="">':'<span class="ph">'+p.g+'</span>')+'</a><a class="nm" href="'+U(p.u)+'">'+esc(p.n)+'</a><div class="br">'+esc(p.b)+" · "+esc(p.i)+'</div><div class="pr"><b'+(p.p?'':' class="ask"')+'>'+(p.p?money(p.p):"Цена по запросу")+'</b></div>'+(p.p?'<button class="add" data-add="'+p.i+'">В корзину</button>':'<a class="add" href="'+U(p.u)+'">Подробнее</a>')+'</article>'}
 if($("#sgrid")){var sq=new URLSearchParams(location.search).get("q")||"";if(qi)qi.value=sq;
- find(sq).then(function(r){$("#scnt").textContent=r.length?"Найдено: "+r.length:"Ничего не найдено";$("#sgrid").innerHTML=r.slice(0,120).map(tile).join("")})}
+ find(sq).then(function(r){$("#scnt").textContent=r.length?"Найдено: "+r.length:"Ничего не найдено";$("#sgrid").innerHTML=r.map(tile).join("")})}
 /* фильтры каталога */
 var list=$("#list");
 if(list){var cards=$$(".card",list),PAGE=24,shown=PAGE,more=$("#more");
@@ -68,22 +81,6 @@ if(cartEl){db().then(function(all){var map={};all.forEach(function(p){map[p.i]=p
   .then(function(r){if(!r.ok)throw 0;setCart({});draw();f.reset();m.textContent="Спасибо! Менеджер свяжется с вами в рабочее время."})
   .catch(function(){m.textContent="Не удалось отправить. Позвоните или напишите в WhatsApp."})})})}
 })();
-
-document.addEventListener("click",function(ev){
-  var a=ev.target.closest&&ev.target.closest("a.sz");if(!a)return;ev.preventDefault();
-  var d=a.dataset,$=function(s){return document.querySelector(s)};
-  document.querySelectorAll("a.sz").forEach(function(x){x.classList.toggle("on",x===a)});
-  $(".pdp h1").textContent=d.name;$(".pdp .sku").textContent="Артикул: "+d.id;
-  var f=function(n){return Number(n).toLocaleString("ru-RU").replace(/\u00a0/g," ")+" ₸"};
-  var pr=$(".pdp .price");if(pr&&+d.price)pr.innerHTML="<b>"+f(d.price)+"</b>"+(+d.old?"<s>"+f(d.old)+"</s>":"");
-  var b=$(".pdp .add.big[data-add]");if(b)b.dataset.add=d.id;document.querySelectorAll(".pacts [data-fav],.pacts [data-cmp]").forEach(function(x){if(x.dataset.fav!==undefined)x.dataset.fav=d.id;else x.dataset.cmp=d.id});var oc=$("#oc");if(oc){oc.dataset.name=d.name;oc.dataset.price=d.price}if(window.__paint)window.__paint();
-  var im=$(".pimg img");if(im&&d.img){im.src=(im.getAttribute("src").replace(/images\/[^\/]+$/,"")||"/")+"images/"+d.img.split("/").pop();im.alt=d.name}
-  var pd=$("#pdesc");if(pd)pd.textContent=d.desc;
-  document.querySelectorAll(".specs tr").forEach(function(r){if(r.firstChild.textContent===a.parentNode.dataset.kind)r.lastChild.textContent=d.label});
-  var cr=document.querySelector(".crumbs span");if(cr)cr.textContent=d.name;
-  document.title=d.name+document.title.slice(document.title.indexOf(" — "));
-  try{history.replaceState(null,"",a.getAttribute("href"))}catch(e){}
-});
 
 document.addEventListener("mousemove",function(ev){var b=ev.target.closest&&ev.target.closest(".pimg");if(!b)return;var i=b.querySelector("img");if(!i)return;var r=b.getBoundingClientRect();i.style.transformOrigin=((ev.clientX-r.left)/r.width*100)+"% "+((ev.clientY-r.top)/r.height*100)+"%"});
 
@@ -170,6 +167,63 @@ var pd=$(".pdp");if(pd&&pd.dataset.pid){var rv=get("rv"),cur=pd.dataset.pid;
  var n=[cur].concat(rv.filter(function(i){return i!==cur})).slice(0,12);try{localStorage.setItem("rv",JSON.stringify(n))}catch(e){}}
 /* язык RU / KZ */
 var L="ru";try{L=localStorage.getItem("lang")==="kz"?"kz":"ru"}catch(e){}
+function waLink(message){
+ var url=new URL(SH.wa);
+ url.searchParams.set("text",message);
+ return url.href;
+}
+var box=$(".pickup");
+if(box){
+ var qty=$("#qty"), product=$(".pdp"), title=$("h1",product).textContent;
+ function preview(){
+  var pickup=$("input:checked",box).value==="pickup";
+  var count=qty?Math.max(1,parseInt(qty.value)||1):1;
+  var total=Number(box.dataset.price)*count;
+  var msg=(L==="kz"?"Сәлеметсіз бе! ":"Здравствуйте! ")+title+" ("+product.dataset.pid+") × "+count+
+   (total?" — "+money(total):L==="kz"?". Бағасы қанша?":". Сколько стоит?")+"\n"+
+   (L==="kz"?(pickup?"Рысқұлов 93/1 мекенжайынан қашан алып кетуге болады?":"Алматыға жеткізу құны мен мерзімі қандай?"):
+   pickup?"Когда можно забрать на Рыскулова 93/1?":"Сколько стоит доставка по Алматы и когда сможете привезти?");
+  $("p",box).textContent=msg;
+  $("a",box).href=waLink(msg);
+ }
+ try{if(sessionStorage.getItem("receive")==="pickup")$('input[value="pickup"]',box).checked=true}catch(e){}
+ box.onchange=function(){preview();try{sessionStorage.setItem("receive",$("input:checked",box).value)}catch(e){}};
+ if(qty)qty.oninput=preview;
+ preview();
+}
+if($(".kit"))db().then(function(all){
+ var products=new Map(all.map(p=>[p.i,p]));
+ $(".kit").forEach(function(kit){
+  var add=$("[data-addset]",kit), chosen=add.dataset.addset.split(",").map(id=>products.get(id));
+  if(!chosen.every(Boolean))return;
+  var rows=$(".ki",kit);
+  rows.forEach(function(row,index){
+   var current=chosen[index], select=document.createElement("select");
+   select.className="kit-choice";
+   select.setAttribute("aria-label",$("small",row).textContent);
+   all.filter(p=>p.c===current.c && p.p>0).sort((a,b)=>a.p-b.p).forEach(function(p){
+    select.add(new Option(p.n+" · "+money(p.p),p.i,false,p.i===current.i));
+   });
+   var label=$("small",row);
+   select.onchange=function(){
+    var p=chosen[index]=products.get(select.value);
+    row.href=U(p.u);
+    var img=$("img",row);
+    img.hidden=!p.im;
+    if(p.im)img.src=IMG(p.im);
+    img.alt=p.n;
+    $("span",row).replaceChildren(label,p.n);
+    $("b",row).textContent=money(p.p);
+    var total=money(chosen.reduce((s,item)=>s+item.p,0));
+    $(".kt b",kit).textContent=total;
+    add.dataset.addset=chosen.map(item=>item.i).join(",");
+    $(".ka a",kit).href=waLink((L==="kz"?"Сәлеметсіз бе!":"Здравствуйте! Интересует комплект для ванной.")+"\n"+
+     chosen.map(item=>item.n+" ("+item.i+")").join("\n")+"\n"+(L==="kz"?"Барлығы ":"Итого ")+total);
+   };
+   row.after(select);
+  });
+ });
+});
 var D=null,RE=[];
 function T(s){return D&&D[s]||s}
 function tx(s){if(!D)return s;var o=D[s];if(o)return o;
